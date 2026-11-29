@@ -33,6 +33,11 @@ jobs:
       - name: Create debug signing key expected by this project
         run: |
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      
+      # 👇 এই নতুন লাইন দুটি যোগ করা হয়েছে SHA-1 বের করার জন্য 👇
+      - name: Print debug keystore SHA-1
+        run: keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android | grep SHA1
+      
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
