@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "992049266939-v3iiavijlnup7nqsq2qf3nicd41ruj5t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.expirytracker.kxwrmp",
+            "certificate_hash": "1072bb259852960854cced298d1c8294ea572358"
+          }
+        },
+        {
           "client_id": "992049266939-r8q5ik83giukfbjp1dk5lkid5fctbe0a.apps.googleusercontent.com",
           "client_type": 3
         }
