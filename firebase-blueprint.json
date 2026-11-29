@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "User-scoped product category synchronized from local Room database.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Category display name." },
+        "colorHex": { "type": "string", "description": "Hex color code." },
+        "iconName": { "type": "string", "description": "Icon identifier." },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for conflict detection." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "colorHex", "iconName", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "User-scoped inventory product record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Product name." },
+        "barcode": { "type": "string", "description": "Optional barcode string." },
+        "brand": { "type": "string", "description": "Optional brand name." },
+        "categoryId": { "type": "string", "description": "Category identifier." },
+        "categoryName": { "type": "string", "description": "Category display name." },
+        "unit": { "type": "string", "description": "Unit label (PCS, BOX, PACK, KG, GM, LTR, ML)." },
+        "lowStockThreshold": { "type": "number", "description": "Low-stock alert threshold." },
+        "defaultSupplier": { "type": "string", "description": "Default supplier name." },
+        "defaultLocation": { "type": "string", "description": "Default storage location." },
+        "notes": { "type": "string", "description": "Optional product notes." },
+        "imageBase64": { "type": "string", "description": "Optional fallback compressed JPEG base64 thumbnail." },
+        "imageStoragePath": { "type": "string", "description": "Firebase Storage object path (users/{userId}/product_images/{productId}.jpg)." },
+        "imageSizeBytes": { "type": "integer", "description": "Synced product image size in bytes." },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for conflict detection." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "categoryName", "unit", "lowStockThreshold", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "Batch": {
+      "title": "Batch",
+      "description": "Independent expiry batch belonging to a product.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "productId": { "type": "string", "description": "Parent product ID." },
+        "batchNumber": { "type": "string", "description": "Batch identifier." },
+        "quantity": { "type": "number", "description": "Remaining stock quantity." },
+        "purchasePrice": { "type": "number", "description": "Purchase price per unit." },
+        "sellingPrice": { "type": "number", "description": "Selling price per unit." },
+        "expiryDateEpochDay": { "type": "integer", "description": "Expiry LocalDate epoch day." },
+        "receivedDateEpochDay": { "type": "integer", "description": "Received LocalDate epoch day." },
+        "supplier": { "type": "string", "description": "Batch supplier." },
+        "location": { "type": "string", "description": "Batch storage location." },
+        "notes": { "type": "string", "description": "Optional batch notes." },
+        "clientUpdatedAt": { "type": "integer", "description": "Client epoch millis for conflict detection." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "productId", "batchNumber", "quantity", "purchasePrice", "sellingPrice", "expiryDateEpochDay", "receivedDateEpochDay", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "StockTransaction": {
+      "title": "StockTransaction",
+      "description": "Immutable stock movement audit entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "productId": { "type": "string", "description": "Product ID." },
+        "productName": { "type": "string", "description": "Product name snapshot." },
+        "batchId": { "type": "string", "description": "Batch ID." },
+        "batchNumber": { "type": "string", "description": "Batch number snapshot." },
+        "type": { "type": "string", "description": "Movement type (ADD, REDUCE, ADJUST, TRANSFER, DAMAGED, EXPIRED, SOLD)." },
+        "quantityDelta": { "type": "number", "description": "Quantity delta." },
+        "previousQty": { "type": "number", "description": "Previous quantity." },
+        "newQty": { "type": "number", "description": "New quantity." },
+        "fromLocation": { "type": "string", "description": "Source location." },
+        "toLocation": { "type": "string", "description": "Destination location." },
+        "unitCost": { "type": "number", "description": "Unit cost." },
+        "reason": { "type": "string", "description": "Movement note or reason." },
+        "performedBy": { "type": "string", "description": "Operator name." },
+        "clientCreatedAt": { "type": "integer", "description": "Client creation epoch millis." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "productId", "productName", "batchId", "batchNumber", "type", "quantityDelta", "previousQty", "newQty", "unitCost", "performedBy", "clientCreatedAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "User-isolated inventory categories."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "User-isolated inventory products."
+    },
+    "/users/{userId}/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/Batch" },
+      "description": "User-isolated product expiry batches."
+    },
+    "/users/{userId}/stockTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/StockTransaction" },
+      "description": "User-isolated stock movement history."
+    }
+  }
+}

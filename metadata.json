@@ -1,0 +1,6 @@
+{
+  "name": "Expiry Tracker Pro",
+  "description": "Offline-first inventory and expiry management app with multi-batch tracking, barcode scanning, Open Food Facts lookup, PDF/Excel reports, and encrypted backup/restore. Developed & Owned by Julhas Miea.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

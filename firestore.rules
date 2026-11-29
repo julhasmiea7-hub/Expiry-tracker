@@ -1,0 +1,178 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.colorHex is string && data.colorHex.size() >= 1 && data.colorHex.size() <= 20 &&
+             data.iconName is string && data.iconName.size() >= 1 && data.iconName.size() <= 40 &&
+             data.clientUpdatedAt is int && data.clientUpdatedAt >= 0;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+             data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80 &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 16 &&
+             data.lowStockThreshold is number && data.lowStockThreshold >= 0 &&
+             data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+             (!('barcode' in data) || (data.barcode is string && data.barcode.size() <= 64)) &&
+             (!('brand' in data) || (data.brand is string && data.brand.size() <= 100)) &&
+             (!('categoryId' in data) || (data.categoryId is string && data.categoryId.size() <= 128)) &&
+             (!('defaultSupplier' in data) || (data.defaultSupplier is string && data.defaultSupplier.size() <= 120)) &&
+             (!('defaultLocation' in data) || (data.defaultLocation is string && data.defaultLocation.size() <= 120)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 250000)) &&
+             (!('imageStoragePath' in data) || (data.imageStoragePath is string && data.imageStoragePath.size() <= 300)) &&
+             (!('imageSizeBytes' in data) || (data.imageSizeBytes is int && data.imageSizeBytes >= 0 && data.imageSizeBytes <= 5242880));
+    }
+
+    function isValidBatch(data, userId) {
+      return data.userId == userId &&
+             data.productId is string && isValidId(data.productId) &&
+             data.batchNumber is string && data.batchNumber.size() >= 1 && data.batchNumber.size() <= 80 &&
+             data.quantity is number && data.quantity >= 0 &&
+             data.purchasePrice is number && data.purchasePrice >= 0 &&
+             data.sellingPrice is number && data.sellingPrice >= 0 &&
+             data.expiryDateEpochDay is int &&
+             data.receivedDateEpochDay is int &&
+             data.clientUpdatedAt is int && data.clientUpdatedAt >= 0 &&
+             (!('supplier' in data) || (data.supplier is string && data.supplier.size() <= 120)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 120)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
+    }
+
+    function isValidStockTransaction(data, userId) {
+      return data.userId == userId &&
+             data.productId is string && isValidId(data.productId) &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200 &&
+             data.batchId is string && isValidId(data.batchId) &&
+             data.batchNumber is string && data.batchNumber.size() >= 1 && data.batchNumber.size() <= 80 &&
+             data.type is string && data.type in ['ADD', 'REDUCE', 'ADJUST', 'TRANSFER', 'DAMAGED', 'EXPIRED', 'SOLD'] &&
+             data.quantityDelta is number &&
+             data.previousQty is number && data.previousQty >= 0 &&
+             data.newQty is number && data.newQty >= 0 &&
+             data.unitCost is number && data.unitCost >= 0 &&
+             data.performedBy is string && data.performedBy.size() >= 1 && data.performedBy.size() <= 80 &&
+             data.clientCreatedAt is int && data.clientCreatedAt >= 0 &&
+             (!('fromLocation' in data) || (data.fromLocation is string && data.fromLocation.size() <= 120)) &&
+             (!('toLocation' in data) || (data.toLocation is string && data.toLocation.size() <= 120)) &&
+             (!('reason' in data) || (data.reason is string && data.reason.size() <= 300));
+    }
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create, update, delete: if false;
+
+      match /categories/{categoryId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(categoryId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(categoryId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'colorHex', 'iconName', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'colorHex', 'iconName', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCategory(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(categoryId) &&
+                         isValidCategory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colorHex', 'iconName', 'clientUpdatedAt', 'updatedAt']);
+      }
+
+      match /products/{productId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(productId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'categoryName', 'unit', 'lowStockThreshold', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'barcode', 'brand', 'categoryId', 'categoryName', 'unit', 'lowStockThreshold', 'defaultSupplier', 'defaultLocation', 'notes', 'imageBase64', 'imageStoragePath', 'imageSizeBytes', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidProduct(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(productId) &&
+                         isValidProduct(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'barcode', 'brand', 'categoryId', 'categoryName', 'unit', 'lowStockThreshold', 'defaultSupplier', 'defaultLocation', 'notes', 'imageBase64', 'imageStoragePath', 'imageSizeBytes', 'clientUpdatedAt', 'updatedAt']);
+      }
+
+      match /batches/{batchId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(batchId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(batchId) &&
+                         incoming().keys().hasAll(['userId', 'productId', 'batchNumber', 'quantity', 'purchasePrice', 'sellingPrice', 'expiryDateEpochDay', 'receivedDateEpochDay', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'productId', 'batchNumber', 'quantity', 'purchasePrice', 'sellingPrice', 'expiryDateEpochDay', 'receivedDateEpochDay', 'supplier', 'location', 'notes', 'clientUpdatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBatch(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(batchId) &&
+                         isValidBatch(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().productId == existing().productId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['batchNumber', 'quantity', 'purchasePrice', 'sellingPrice', 'expiryDateEpochDay', 'receivedDateEpochDay', 'supplier', 'location', 'notes', 'clientUpdatedAt', 'updatedAt']);
+      }
+
+      match /stockTransactions/{txId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(txId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         incoming().keys().hasAll(['userId', 'productId', 'productName', 'batchId', 'batchNumber', 'type', 'quantityDelta', 'previousQty', 'newQty', 'unitCost', 'performedBy', 'clientCreatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'productId', 'productName', 'batchId', 'batchNumber', 'type', 'quantityDelta', 'previousQty', 'newQty', 'fromLocation', 'toLocation', 'unitCost', 'reason', 'performedBy', 'clientCreatedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidStockTransaction(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(txId) &&
+                         isValidStockTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['reason', 'updatedAt']);
+      }
+    }
+  }
+}
