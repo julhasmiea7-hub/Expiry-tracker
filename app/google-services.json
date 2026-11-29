@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "992049266939",
+    "project_id": "peaceful-basis-384603",
+    "storage_bucket": "peaceful-basis-384603.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:992049266939:android:9c90edd76c7c085292b05e",
+        "android_client_info": {
+          "package_name": "com.aistudio.expirytracker.kxwrmp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "992049266939-b7pmfpcsnvif1jckqse9bls9bopvv90j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.expirytracker.kxwrmp",
+            "certificate_hash": "6be1c265d0995cbb79fe74719ba742bba5db678b"
+          }
+        },
+        {
+          "client_id": "992049266939-r8q5ik83giukfbjp1dk5lkid5fctbe0a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbw4Sae4ZKfSyTiYSd2f5TZ0Ny4T0-Iso"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "992049266939-r8q5ik83giukfbjp1dk5lkid5fctbe0a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

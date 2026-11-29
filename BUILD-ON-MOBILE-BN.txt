@@ -1,0 +1,10 @@
+Expiry Tracker Pro — মোবাইল থেকে GitHub Actions দিয়ে APK তৈরি
+
+১. GitHub-এ expiry-tracker-pro-android নামে একটি নতুন repository তৈরি করুন।
+২. এই ZIP Extract করে এর ভেতরের সব ফাইল ও ফোল্ডার repository-র root-এ upload করুন। শুধু ZIP ফাইলটি upload করবেন না।
+৩. .github/workflows/android-apk.yml ফাইলটি একই path-এ আছে কি না নিশ্চিত করুন।
+৪. Repository > Actions > Build Expiry Tracker Pro APK > Run workflow চাপুন।
+৫. Build সফল হলে run খুলে Artifacts থেকে expiry-tracker-pro-debug-apk ডাউনলোড করুন।
+৬. ডাউনলোড করা artifact ZIP Extract করে APK ইনস্টল করুন।
+
+এটি পরীক্ষার জন্য DEBUG APK। Play Store release APK নয়। কোনো private API key বা password repository-তে দেবেন না।
